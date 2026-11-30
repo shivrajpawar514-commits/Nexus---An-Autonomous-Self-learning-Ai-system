@@ -279,6 +279,9 @@
       <button onclick="switchTab('diagnostics')" id="tab-btn-diagnostics" class="tab-btn px-4 py-2.5 rounded-t-lg border-b-2 border-transparent text-slate-400 hover:text-slate-200 hover:bg-white/5 flex items-center gap-2 transition">
         <i class="fa-solid fa-heart-pulse text-emerald-400"></i> Diagnostics Probes
       </button>
+      <button onclick="switchTab('workflow')" id="tab-btn-workflow" class="tab-btn px-4 py-2.5 rounded-t-lg border-b-2 border-transparent text-slate-400 hover:text-slate-200 hover:bg-white/5 flex items-center gap-2 transition">
+        <i class="fa-solid fa-diagram-project text-cyan-400"></i> Workflow DAG & HITL
+      </button>
     </div>
 
     <!-- TAB 1: LIVE CONSOLE -->
@@ -818,6 +821,154 @@ print(f"Calculated Mean: {mean_val}")</textarea>
         </div>
       </div>
     </div>
+
+    <!-- TAB 11: WORKFLOW DAG & HITL APPROVAL CONSOLE -->
+    <div id="tab-content-workflow" class="tab-panel hidden space-y-6">
+      
+      <!-- Visual DAG Pipeline Pipeline -->
+      <div class="glass-card rounded-2xl p-6 space-y-4">
+        <div class="flex items-center justify-between border-b border-white/10 pb-3 font-mono text-xs">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-diagram-project text-cyan-400"></i>
+            <span class="font-bold text-white text-sm">Autonomous Workflow Execution Graph (DAG)</span>
+            <span id="dag-thread-badge" class="px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-500/20 text-[10px]">Thread: main</span>
+          </div>
+          <button onclick="loadWorkflow()" class="text-slate-400 hover:text-white transition flex items-center gap-1">
+            <i class="fa-solid fa-arrows-rotate"></i> Refresh State
+          </button>
+        </div>
+
+        <!-- DAG Nodes Visual Diagram -->
+        <div class="py-4 overflow-x-auto">
+          <div class="flex items-center justify-between min-w-[700px] font-mono text-xs gap-2">
+            <!-- Node 1: retrieve_memory -->
+            <div id="dag-node-retrieve_memory" class="dag-node flex-1 p-3 rounded-xl bg-black/50 border border-white/10 text-center transition">
+              <i class="fa-solid fa-brain text-cyan-400 text-base mb-1 block"></i>
+              <span class="font-bold text-white text-[11px] block">retrieve_memory</span>
+              <span class="text-[9px] text-slate-400 block">Lessons & Skills</span>
+            </div>
+            <i class="fa-solid fa-arrow-right text-slate-600 text-xs"></i>
+            <!-- Node 2: plan -->
+            <div id="dag-node-plan" class="dag-node flex-1 p-3 rounded-xl bg-black/50 border border-white/10 text-center transition">
+              <i class="fa-solid fa-list-check text-indigo-400 text-base mb-1 block"></i>
+              <span class="font-bold text-white text-[11px] block">plan</span>
+              <span class="text-[9px] text-slate-400 block">Subtask Breakdown</span>
+            </div>
+            <i class="fa-solid fa-arrow-right text-slate-600 text-xs"></i>
+            <!-- Node 3: execute -->
+            <div id="dag-node-execute" class="dag-node flex-1 p-3 rounded-xl bg-black/50 border border-white/10 text-center transition">
+              <i class="fa-solid fa-terminal text-emerald-400 text-base mb-1 block"></i>
+              <span class="font-bold text-white text-[11px] block">execute</span>
+              <span class="text-[9px] text-slate-400 block">ReAct Tool Calling</span>
+            </div>
+            <i class="fa-solid fa-arrow-right text-slate-600 text-xs"></i>
+            <!-- Node 4: verify -->
+            <div id="dag-node-verify" class="dag-node flex-1 p-3 rounded-xl bg-black/50 border border-white/10 text-center transition">
+              <i class="fa-solid fa-shield-check text-amber-400 text-base mb-1 block"></i>
+              <span class="font-bold text-white text-[11px] block">verify</span>
+              <span class="text-[9px] text-slate-400 block">Verdict Judge (HITL)</span>
+            </div>
+            <i class="fa-solid fa-arrow-right text-slate-600 text-xs"></i>
+            <!-- Node 5: reflect -->
+            <div id="dag-node-reflect" class="dag-node flex-1 p-3 rounded-xl bg-black/50 border border-white/10 text-center transition">
+              <i class="fa-solid fa-lightbulb text-violet-400 text-base mb-1 block"></i>
+              <span class="font-bold text-white text-[11px] block">reflect</span>
+              <span class="text-[9px] text-slate-400 block">Verbal RL Ingestion</span>
+            </div>
+            <i class="fa-solid fa-arrow-right text-slate-600 text-xs"></i>
+            <!-- Node 6: record_episode -->
+            <div id="dag-node-record_episode" class="dag-node flex-1 p-3 rounded-xl bg-black/50 border border-white/10 text-center transition">
+              <i class="fa-solid fa-database text-rose-400 text-base mb-1 block"></i>
+              <span class="font-bold text-white text-[11px] block">record_episode</span>
+              <span class="text-[9px] text-slate-400 block">SQLite Commit</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- HITL Alerts & Interruption Actions -->
+      <div id="hitl-banner-container" class="hidden glass-card rounded-2xl p-5 border-amber-500/40 bg-amber-500/5 space-y-4 font-mono text-xs">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2 text-amber-400 font-bold text-sm">
+            <i class="fa-solid fa-triangle-exclamation animate-bounce"></i>
+            <span>Human-in-the-Loop (HITL) Interruption Awaiting Operator Decision</span>
+          </div>
+          <span id="hitl-thread-id" class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px]">Thread ID</span>
+        </div>
+        <div class="text-slate-300 text-[11px]">
+          <span class="text-slate-500 block mb-0.5">Interrupt Reason:</span>
+          <div id="hitl-reason-text" class="p-3 bg-black/50 rounded-xl border border-white/10 text-amber-200">Execution paused prior to verification.</div>
+        </div>
+        <div class="flex items-center justify-end gap-3 pt-2 border-t border-white/10">
+          <button onclick="resumeWorkflowAction(false)" class="px-4 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 transition flex items-center gap-1.5 font-bold">
+            <i class="fa-solid fa-ban"></i> Reject & Abort
+          </button>
+          <button onclick="resumeWorkflowAction(true)" class="px-5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 transition flex items-center gap-1.5 font-bold">
+            <i class="fa-solid fa-check"></i> Approve & Resume DAG
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Launch & Settings Column -->
+        <div class="glass-card rounded-2xl p-6 space-y-4 font-mono text-xs">
+          <div class="flex items-center justify-between border-b border-white/10 pb-3">
+            <span class="font-bold text-white text-xs uppercase tracking-wider text-cyan-400 flex items-center gap-2">
+              <i class="fa-solid fa-play"></i> Launch DAG Workflow Run
+            </span>
+            <span class="text-[10px] text-slate-500">Stateful Execution</span>
+          </div>
+          <div class="space-y-3">
+            <div>
+              <label class="block text-slate-400 text-[11px] mb-1">Goal Prompt</label>
+              <textarea id="dag-goal-input" rows="2" class="w-full bg-[#050811] border border-white/10 rounded-lg p-2.5 text-white text-xs focus:border-cyan-500 focus:outline-none" placeholder="Enter high-level goal...">Verify all prime numbers in range 1-20</textarea>
+            </div>
+            <div>
+              <label class="block text-slate-400 text-[11px] mb-1">Execution Thread ID</label>
+              <input id="dag-thread-input" type="text" value="thread-alpha" class="w-full bg-[#050811] border border-white/10 rounded-lg p-2 text-white text-xs focus:border-cyan-500 focus:outline-none">
+            </div>
+            <div class="space-y-2 pt-2 border-t border-white/10">
+              <label class="block text-slate-400 text-[11px] font-bold">Human-in-the-Loop Interruption Triggers</label>
+              <label class="flex items-center gap-2 cursor-pointer text-slate-300 text-[11px]">
+                <input id="dag-interrupt-verify" type="checkbox" checked class="rounded border-white/20 bg-black/40 text-cyan-500">
+                <span>Pause execution before <code class="text-amber-400">verify</code> node for human review</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer text-slate-300 text-[11px]">
+                <input id="dag-interrupt-execute" type="checkbox" class="rounded border-white/20 bg-black/40 text-cyan-500">
+                <span>Pause execution before <code class="text-emerald-400">execute</code> node for plan approval</span>
+              </label>
+            </div>
+            <button onclick="runWorkflowDAG()" class="w-full py-2.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/30 font-bold transition flex items-center justify-center gap-2">
+              <i class="fa-solid fa-paper-plane"></i> Execute Workflow DAG
+            </button>
+          </div>
+
+          <!-- Execution Summary Box -->
+          <div id="dag-result-box" class="hidden bg-black/40 border border-white/10 rounded-xl p-3 space-y-1.5 text-[11px]">
+            <div class="flex justify-between"><span>Status:</span><span id="dag-res-status" class="text-emerald-400 font-bold">COMPLETED</span></div>
+            <div class="flex justify-between"><span>Current / Paused Node:</span><span id="dag-res-node" class="text-cyan-400">verify</span></div>
+            <div class="flex justify-between"><span>Checkpoint ID:</span><span id="dag-res-cp" class="text-slate-300 font-mono">cp-12345</span></div>
+            <div class="mt-2 text-slate-400">Answer: <span id="dag-res-answer" class="text-white"></span></div>
+          </div>
+        </div>
+
+        <!-- Checkpoint Timeline & Time-Travel Replay -->
+        <div class="glass-card rounded-2xl p-6 space-y-4 font-mono text-xs">
+          <div class="flex items-center justify-between border-b border-white/10 pb-3">
+            <span class="font-bold text-white text-xs uppercase tracking-wider text-indigo-400 flex items-center gap-2">
+              <i class="fa-solid fa-clock-rotate-left"></i> Checkpoint History & Time-Travel
+            </span>
+            <button onclick="loadCheckpointsTimeline()" class="text-slate-400 hover:text-white transition flex items-center gap-1">
+              <i class="fa-solid fa-rotate"></i> Refresh
+            </button>
+          </div>
+          <div class="text-[11px] text-slate-400">Revert execution back to any prior checkpoint snapshot and re-run.</div>
+          <div id="dag-checkpoints-list" class="space-y-2 max-h-[400px] overflow-y-auto pr-1">
+            <div class="text-slate-500 py-6 text-center">No checkpoints recorded for thread. Execute a workflow to view snapshots.</div>
+          </div>
+        </div>
+      </div>
+    </div>
   </main>
 
   <!-- DIAGNOSTIC HUD FOOTER BAR -->
@@ -1081,6 +1232,7 @@ assert compute_cube(4) == 64</textarea>
       else if (tabId === 'router') loadRouter();
       else if (tabId === 'security') loadSecurity();
       else if (tabId === 'diagnostics') loadDiagnostics();
+      else if (tabId === 'workflow') loadWorkflow();
     }
 
     function setPrompt(txt) {
@@ -1980,7 +2132,8 @@ assert compute_cube(4) == 64</textarea>
           'policy_engine': 'fa-gavel',
           'model_router': 'fa-route',
           'swarm_blackboard': 'fa-users-viewfinder',
-          'knowledge_graph': 'fa-diagram-project'
+          'knowledge_graph': 'fa-diagram-project',
+          'workflow_engine': 'fa-network-wired'
         };
 
         grid.innerHTML = data.results.map(r => {
@@ -2016,6 +2169,191 @@ assert compute_cube(4) == 64</textarea>
       } catch (e) {
         console.error('Diagnostics probe error:', e);
         grid.innerHTML = '<div class="text-rose-400 text-center py-8 col-span-3">Failed to execute health probes. Subsystem error.</div>';
+      }
+    }
+
+    // --- WORKFLOW DAG & HITL CONTROLS ---
+    let currentDAGThreadId = 'thread-alpha';
+
+    async function loadWorkflow() {
+      try {
+        const threadId = document.getElementById('dag-thread-input').value || currentDAGThreadId;
+        currentDAGThreadId = threadId;
+        document.getElementById('dag-thread-badge').innerText = `Thread: ${threadId}`;
+
+        const [stateRes, interruptRes] = await Promise.all([
+          fetch(`/api/workflows/state?thread_id=${encodeURIComponent(threadId)}`),
+          fetch('/api/workflows/interrupts')
+        ]);
+
+        const stateData = await stateRes.json();
+        const interruptData = await interruptRes.json();
+
+        // 1. Reset all DAG node styles
+        const allNodes = ['retrieve_memory', 'plan', 'execute', 'verify', 'reflect', 'record_episode'];
+        allNodes.forEach(node => {
+          const el = document.getElementById(`dag-node-${node}`);
+          if (el) {
+            el.className = 'dag-node flex-1 p-3 rounded-xl bg-black/50 border border-white/10 text-center transition';
+          }
+        });
+
+        // 2. Check for HITL Interrupts
+        const hitlBanner = document.getElementById('hitl-banner-container');
+        const activeInterrupt = (interruptData.interrupts || []).find(i => i.thread_id === threadId) || (interruptData.interrupts || [])[0];
+
+        if (activeInterrupt) {
+          hitlBanner.classList.remove('hidden');
+          document.getElementById('hitl-thread-id').innerText = `Thread: ${activeInterrupt.thread_id}`;
+          document.getElementById('hitl-reason-text').innerText = activeInterrupt.reason || 'Paused by HITL safety policy awaiting decision.';
+
+          if (activeInterrupt.node) {
+            const intEl = document.getElementById(`dag-node-${activeInterrupt.node}`);
+            if (intEl) {
+              intEl.className = 'dag-node flex-1 p-3 rounded-xl bg-amber-500/20 border-amber-400 ring-2 ring-amber-500/50 animate-pulse text-center transition';
+            }
+          }
+        } else {
+          hitlBanner.classList.add('hidden');
+        }
+
+        // 3. Highlight nodes based on state
+        if (stateData && !stateData.error) {
+          const cur = stateData.current_node;
+          const status = stateData.status;
+
+          if (cur) {
+            const curEl = document.getElementById(`dag-node-${cur}`);
+            if (curEl && !activeInterrupt) {
+              curEl.className = 'dag-node flex-1 p-3 rounded-xl bg-cyan-500/20 border-cyan-400 ring-2 ring-cyan-500/50 text-center transition';
+            }
+          }
+
+          if (status === 'completed') {
+            allNodes.forEach(node => {
+              const el = document.getElementById(`dag-node-${node}`);
+              if (el) el.className = 'dag-node flex-1 p-3 rounded-xl bg-emerald-500/10 border-emerald-500/30 text-center transition';
+            });
+          }
+        }
+
+        loadCheckpointsTimeline();
+      } catch (e) {
+        console.error('Failed to load workflow state:', e);
+      }
+    }
+
+    async function runWorkflowDAG() {
+      const goal = document.getElementById('dag-goal-input').value;
+      const thread_id = document.getElementById('dag-thread-input').value || 'thread-alpha';
+      currentDAGThreadId = thread_id;
+
+      const interrupt_before = [];
+      if (document.getElementById('dag-interrupt-verify').checked) interrupt_before.push('verify');
+      if (document.getElementById('dag-interrupt-execute').checked) interrupt_before.push('execute');
+
+      playSound('click');
+      try {
+        const res = await fetch('/api/workflows/run', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ goal, thread_id, interrupt_before })
+        });
+        const data = await res.json();
+
+        // Update result box
+        const resBox = document.getElementById('dag-result-box');
+        resBox.classList.remove('hidden');
+        document.getElementById('dag-res-status').innerText = (data.status || 'running').toUpperCase();
+        document.getElementById('dag-res-node').innerText = data.current_node || data.interrupt_node || 'N/A';
+        document.getElementById('dag-res-cp').innerText = data.checkpoint_id || 'N/A';
+        document.getElementById('dag-res-answer').innerText = data.answer || '(In progress or suspended)';
+
+        if (data.interrupted) playSound('click');
+        else playSound('success');
+
+        loadWorkflow();
+      } catch (e) {
+        console.error('Failed to run workflow DAG:', e);
+        playSound('error');
+      }
+    }
+
+    async function resumeWorkflowAction(approve) {
+      const threadId = currentDAGThreadId;
+      playSound('click');
+      try {
+        const res = await fetch('/api/workflows/resume', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            thread_id: threadId,
+            action: approve ? 'APPROVE' : 'REJECT'
+          })
+        });
+        const data = await res.json();
+        if (approve) playSound('success');
+        else playSound('error');
+
+        loadWorkflow();
+      } catch (e) {
+        console.error('Failed to resume workflow:', e);
+        playSound('error');
+      }
+    }
+
+    async function loadCheckpointsTimeline() {
+      const threadId = document.getElementById('dag-thread-input').value || currentDAGThreadId;
+      try {
+        const res = await fetch(`/api/workflows/checkpoints?thread_id=${encodeURIComponent(threadId)}`);
+        const data = await res.json();
+        const list = document.getElementById('dag-checkpoints-list');
+
+        if (!data.checkpoints || data.checkpoints.length === 0) {
+          list.innerHTML = '<div class="text-slate-500 py-6 text-center">No checkpoints recorded for thread. Execute a workflow to view snapshots.</div>';
+          return;
+        }
+
+        list.innerHTML = data.checkpoints.map(cp => {
+          return `
+            <div class="flex items-center justify-between p-3 rounded-xl bg-black/40 border border-white/10 hover:border-indigo-500/30 transition">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="w-5 h-5 rounded-full bg-indigo-500/20 text-indigo-400 font-bold flex items-center justify-center text-[10px]">#${cp.step_index}</span>
+                  <span class="font-bold text-white text-xs">${cp.node_name}</span>
+                </div>
+                <div class="text-[10px] text-slate-500 mt-0.5">ID: <code class="text-slate-400">${cp.checkpoint_id}</code> &bull; ${new Date(cp.timestamp * 1000).toLocaleTimeString()}</div>
+              </div>
+              <button onclick="timeTravelRevert('${cp.checkpoint_id}')" class="px-2.5 py-1 rounded bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/30 text-[10px] transition flex items-center gap-1">
+                <i class="fa-solid fa-clock-rotate-left"></i> Revert
+              </button>
+            </div>
+          `;
+        }).reverse().join('');
+      } catch (e) {
+        console.error('Failed to load checkpoints timeline:', e);
+      }
+    }
+
+    async function timeTravelRevert(checkpointId) {
+      const threadId = document.getElementById('dag-thread-input').value || currentDAGThreadId;
+      playSound('click');
+      try {
+        const res = await fetch('/api/workflows/time-travel', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            thread_id: threadId,
+            checkpoint_id: checkpointId
+          })
+        });
+        const data = await res.json();
+        playSound('success');
+        alert(`State successfully rolled back to checkpoint '${checkpointId}'!`);
+        loadWorkflow();
+      } catch (e) {
+        console.error('Failed to time-travel:', e);
+        playSound('error');
       }
     }
 
