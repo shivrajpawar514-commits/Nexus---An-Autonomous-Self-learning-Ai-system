@@ -164,10 +164,11 @@ class CompiledGraph:
                 if updates.get("__interrupt__"):
                     interrupted_by_node = True
                     interrupt_reason = updates.get("reason", f"Node '{current_node}' requested human review")
-                    updates = {k: v for k, v in updates.items() if not k.startswith("__")}
+                    updates = {k: v for k, v in updates.items() if not k.startswith("__") and k != "reason"}
 
                 for k, v in updates.items():
-                    setattr(state, k, v)
+                    if hasattr(state, k):
+                        setattr(state, k, v)
 
             # 4. Checkpoint & HITL Interrupt After Node
             if interrupted_by_node or current_node in self.graph.interrupt_after:
