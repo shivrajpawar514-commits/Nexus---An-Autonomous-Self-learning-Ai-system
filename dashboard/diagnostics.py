@@ -166,6 +166,25 @@ class SystemDiagnostics:
                 details={"error": str(e)},
             ))
 
+        # 8. DAG Workflow Engine & Checkpointer
+        t0 = time.time()
+        try:
+            wf = self.ctx.get("workflow")
+            threads = self.ctx.get("workflow_threads", {})
+            results.append(SubsystemProbeResult(
+                name="workflow_engine",
+                status="HEALTHY",
+                latency_ms=round((time.time() - t0) * 1000.0, 2),
+                details={"active_threads": len(threads), "checkpointer_active": wf is not None},
+            ))
+        except Exception as e:
+            results.append(SubsystemProbeResult(
+                name="workflow_engine",
+                status="DEGRADED",
+                latency_ms=round((time.time() - t0) * 1000.0, 2),
+                details={"error": str(e)},
+            ))
+
         healthy_count = sum(1 for r in results if r.status == "HEALTHY")
         overall = "HEALTHY" if healthy_count == len(results) else ("DEGRADED" if healthy_count >= len(results) // 2 else "UNHEALTHY")
 

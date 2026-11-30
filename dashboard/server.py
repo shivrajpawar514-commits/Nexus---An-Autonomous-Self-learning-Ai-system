@@ -28,6 +28,8 @@ from sandbox.tenant import TenantWorkspaceManager, TenantConfig
 from routing import ModelRouter, ComplexityClassifier
 from evolution import StrategyManager, EvolutionaryTournament
 from dashboard.diagnostics import SystemDiagnostics
+from graph.workflow import AgentWorkflow
+from graph.checkpoint import StateCheckpointer
 from telemetry.context import get_global_tracer
 from telemetry.exporter import TraceExporter
 from tools.base import get_default_registry
@@ -141,6 +143,24 @@ def get_consensus() -> ConsensusEngine:
     if global_consensus is None:
         global_consensus = ConsensusEngine()
     return global_consensus
+
+
+global_workflow: Optional[AgentWorkflow] = None
+global_workflow_threads: Dict[str, Any] = {}
+
+
+def get_workflow() -> AgentWorkflow:
+    global global_workflow
+    if global_workflow is None:
+        orch = get_orchestrator()
+        global_workflow = AgentWorkflow(
+            llm=orch.llm,
+            tool_registry=orch.executor.tool_registry,
+            episodic_memory=orch.episodic_memory,
+            semantic_memory=orch.semantic_memory,
+            skill_library=orch.skill_library,
+        )
+    return global_workflow
 
 
 class DashboardHandler(BaseHTTPRequestHandler):
@@ -438,6 +458,54 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self._send_json({"tenants": get_workspace_manager().list_tenants()})
             return
 
+        # API: Workflow State and Execution Threads
+        if path.startswith("/api/workflows/state"):
+            query = parse_qs(parsed.query)
+            thread_id = query.get("thread_id", [None])[0]
+            if thread_id:
+                state = global_workflow_threads.get(thread_id)
+                if state:
+                    self._send_json(state if isinstance(state, dict) else state.model_dump())
+                else:
+                    self._send_json({"error": "Thread not found"}, status=404)
+            else:
+                summary = {
+                    t_id: {
+                        "thread_id": t_id,
+                        "status": getattr(st, "status", "unknown") if not isinstance(st, dict) else st.get("status"),
+                        "current_node": getattr(st, "current_node", None) if not isinstance(st, dict) else st.get("current_node"),
+                        "interrupted": getattr(st, "interrupted", False) if not isinstance(st, dict) else st.get("interrupted", False),
+                        "checkpoint_id": getattr(st, "checkpoint_id", None) if not isinstance(st, dict) else st.get("checkpoint_id"),
+                    }
+                    for t_id, st in global_workflow_threads.items()
+                }
+                self._send_json({"threads": summary})
+            return
+
+        # API: List Workflow Interrupts Waiting for Human-In-The-Loop Approval
+        if path == "/api/workflows/interrupts":
+            pending = []
+            for t_id, st in global_workflow_threads.items():
+                is_interrupted = getattr(st, "interrupted", False) if not isinstance(st, dict) else st.get("interrupted", False)
+                if is_interrupted:
+                    pending.append({
+                        "thread_id": t_id,
+                        "node": getattr(st, "interrupt_node", None) if not isinstance(st, dict) else st.get("interrupt_node"),
+                        "reason": getattr(st, "interrupt_reason", None) if not isinstance(st, dict) else st.get("interrupt_reason"),
+                        "goal": getattr(st, "goal", "") if not isinstance(st, dict) else st.get("goal", ""),
+                        "checkpoint_id": getattr(st, "checkpoint_id", None) if not isinstance(st, dict) else st.get("checkpoint_id"),
+                    })
+            self._send_json({"interrupts": pending})
+            return
+
+        # API: List Workflow Checkpoint History for a Thread
+        if path.startswith("/api/workflows/checkpoints"):
+            query = parse_qs(parsed.query)
+            thread_id = query.get("thread_id", ["default"])[0]
+            cps = get_workflow().list_checkpoints(thread_id)
+            self._send_json({"thread_id": thread_id, "checkpoints": [c.model_dump() for c in cps]})
+            return
+
         # API: System Diagnostics and Subsystem Health Probes
         if path == "/api/diagnostics":
             ctx = {
@@ -448,6 +516,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 "model_router": get_model_router(),
                 "blackboard": get_blackboard(),
                 "knowledge_graph": get_knowledge_graph(),
+                "workflow": get_workflow(),
+                "workflow_threads": global_workflow_threads,
             }
             diag = SystemDiagnostics(server_context=ctx)
             report = diag.probe_all()
@@ -889,6 +959,92 @@ class DashboardHandler(BaseHTTPRequestHandler):
             else:
                 affected = overlay.commit()
             self._send_json({"ok": True, "tenant_id": tenant_id, "action": action, "files_affected": affected})
+            return
+
+        # API: Execute Workflow DAG
+        if path == "/api/workflows/run":
+            goal = payload.get("goal", "Execute plan")
+            thread_id = payload.get("thread_id") or str(uuid.uuid4())[:12]
+            interrupt_before = payload.get("interrupt_before", [])
+            interrupt_after = payload.get("interrupt_after", [])
+
+            wf = get_workflow()
+            if interrupt_before:
+                wf.graph.graph.interrupt_before.update(interrupt_before)
+            if interrupt_after:
+                wf.graph.graph.interrupt_after.update(interrupt_after)
+
+            state = wf.run(goal=goal, thread_id=thread_id)
+            global_workflow_threads[state.thread_id] = state
+            self._send_json({
+                "thread_id": state.thread_id,
+                "status": state.status,
+                "interrupted": state.interrupted,
+                "interrupt_node": state.interrupt_node,
+                "interrupt_reason": state.interrupt_reason,
+                "current_node": state.current_node,
+                "checkpoint_id": state.checkpoint_id,
+                "answer": state.execution.answer if state.execution else None,
+                "verdict": state.verdict.model_dump() if state.verdict else None,
+            })
+            return
+
+        # API: Resume Interrupted Workflow Thread
+        if path == "/api/workflows/resume":
+            thread_id = payload.get("thread_id")
+            action = payload.get("action", "APPROVE").upper()
+            state_patch = payload.get("state_patch", {})
+
+            if not thread_id or thread_id not in global_workflow_threads:
+                self._send_json({"error": "Thread ID required or not active"}, status=400)
+                return
+
+            if action == "REJECT":
+                cur_state = global_workflow_threads[thread_id]
+                if not isinstance(cur_state, dict):
+                    cur_state.status = "aborted"
+                    cur_state.interrupted = False
+                else:
+                    cur_state["status"] = "aborted"
+                    cur_state["interrupted"] = False
+                self._send_json({"thread_id": thread_id, "status": "aborted", "message": "Workflow aborted by operator"})
+                return
+
+            wf = get_workflow()
+            state = wf.resume(thread_id=thread_id, resume_patch=state_patch)
+            global_workflow_threads[thread_id] = state
+            self._send_json({
+                "thread_id": state.thread_id,
+                "status": state.status,
+                "interrupted": state.interrupted,
+                "interrupt_node": state.interrupt_node,
+                "current_node": state.current_node,
+                "checkpoint_id": state.checkpoint_id,
+                "answer": state.execution.answer if state.execution else None,
+                "verdict": state.verdict.model_dump() if state.verdict else None,
+            })
+            return
+
+        # API: Time-Travel Workflow Rollback and Re-execution
+        if path == "/api/workflows/time-travel":
+            thread_id = payload.get("thread_id")
+            checkpoint_id = payload.get("checkpoint_id")
+            state_patch = payload.get("state_patch", {})
+
+            if not thread_id or not checkpoint_id:
+                self._send_json({"error": "thread_id and checkpoint_id are required"}, status=400)
+                return
+
+            wf = get_workflow()
+            state = wf.time_travel(thread_id, checkpoint_id, state_patch=state_patch)
+            global_workflow_threads[thread_id] = state
+            self._send_json({
+                "thread_id": state.thread_id,
+                "status": state.status,
+                "checkpoint_id": state.checkpoint_id,
+                "current_node": state.current_node,
+                "reverted": True,
+            })
             return
 
         self._send_json({"error": "Not Found"}, status=404)
