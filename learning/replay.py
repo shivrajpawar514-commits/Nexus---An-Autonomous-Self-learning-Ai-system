@@ -1,6 +1,7 @@
 """Prioritized Experience Replay (PER) and Trajectory Distillation Engine."""
 
 from __future__ import annotations
+import ast
 import json
 import math
 import random
@@ -43,11 +44,24 @@ class PrioritizedExperienceReplay:
     def score_episode(self, ep: EpisodeRecord) -> ReplaySample:
         """Computes PER priority score and categorizes learning value."""
         try:
-            traj = json.loads(ep.trajectory_json) if ep.trajectory_json else []
-            if not isinstance(traj, list):
-                traj = []
+            raw_traj = json.loads(ep.trajectory_json) if ep.trajectory_json else []
+            if not isinstance(raw_traj, list):
+                raw_traj = []
         except Exception:
-            traj = []
+            raw_traj = []
+
+        traj: List[Dict[str, Any]] = []
+        for item in raw_traj:
+            if isinstance(item, dict):
+                traj.append(item)
+            elif isinstance(item, str):
+                try:
+                    parsed = ast.literal_eval(item)
+                    traj.append(parsed if isinstance(parsed, dict) else {"raw": item})
+                except Exception:
+                    traj.append({"raw": item})
+            else:
+                traj.append({"raw": str(item)})
 
         # Surprise factor combines outcome error with step/efficiency surprise
         outcome_error = abs(1.0 - float(ep.score))

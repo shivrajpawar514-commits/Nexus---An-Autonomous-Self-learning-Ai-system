@@ -30,13 +30,13 @@ class CurriculumTask(BaseModel):
     expected_output: Optional[Any] = None
 
 
-# Domain keyword heuristics and task synthesis templates
+# Domain keyword heuristics (ordered from specific domains to general arithmetic fallback)
 DOMAIN_KEYWORDS: Dict[str, List[str]] = {
-    "arithmetic": ["sum", "product", "percent", "tip", "minus", "divide", "power", "calculate", "square root"],
-    "statistics": ["median", "variance", "standard deviation", "mean", "average", "dataset", "distribution"],
+    "finance": ["compound interest", "annual rate", "portfolio", "return", "tip"],
     "geometry": ["triangle", "hypotenuse", "sphere", "volume", "cube", "surface area", "radius"],
+    "statistics": ["median", "variance", "standard deviation", "mean", "average", "dataset", "distribution"],
     "algorithms": ["prime", "sort", "search", "fibonacci", "factorial", "python", "recursion"],
-    "finance": ["compound interest", "rate", "annual", "portfolio", "return"],
+    "arithmetic": ["sum", "product", "percent", "minus", "divide", "power", "calculate", "square root"],
 }
 
 FRONTIER_TEMPLATES: Dict[str, List[Dict[str, Any]]] = {
