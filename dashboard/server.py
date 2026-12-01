@@ -30,6 +30,7 @@ from evolution import StrategyManager, EvolutionaryTournament
 from dashboard.diagnostics import SystemDiagnostics
 from graph.workflow import AgentWorkflow
 from graph.checkpoint import StateCheckpointer
+from learning.engine import SelfLearningEngine
 from telemetry.context import get_global_tracer
 from telemetry.exporter import TraceExporter
 from tools.base import get_default_registry
@@ -147,6 +148,7 @@ def get_consensus() -> ConsensusEngine:
 
 global_workflow: Optional[AgentWorkflow] = None
 global_workflow_threads: Dict[str, Any] = {}
+global_learning_engine: Optional[SelfLearningEngine] = None
 
 
 def get_workflow() -> AgentWorkflow:
@@ -161,6 +163,13 @@ def get_workflow() -> AgentWorkflow:
             skill_library=orch.skill_library,
         )
     return global_workflow
+
+
+def get_learning_engine() -> SelfLearningEngine:
+    global global_learning_engine
+    if global_learning_engine is None:
+        global_learning_engine = SelfLearningEngine(orchestrator=get_orchestrator())
+    return global_learning_engine
 
 
 class DashboardHandler(BaseHTTPRequestHandler):
@@ -506,6 +515,32 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self._send_json({"thread_id": thread_id, "checkpoints": [c.model_dump() for c in cps]})
             return
 
+        # API: Self-Learning Engine Status & Competence Profile
+        if path == "/api/learning/status":
+            self._send_json(get_learning_engine().get_status())
+            return
+
+        # API: Adaptive ZPD Frontier Curriculum Tasks
+        if path.startswith("/api/learning/curriculum"):
+            query = parse_qs(parsed.query)
+            count = int(query.get("count", ["4"])[0])
+            tasks = get_learning_engine().curriculum.generate_curriculum(count=count)
+            self._send_json({"tasks": [t.model_dump() for t in tasks]})
+            return
+
+        # API: Prioritized Experience Replay Samples & Golden Demos
+        if path.startswith("/api/learning/replay"):
+            query = parse_qs(parsed.query)
+            k = int(query.get("k", ["5"])[0])
+            le = get_learning_engine()
+            samples = le.replay_buffer.sample_prioritized(k=k)
+            golden = le.replay_buffer.extract_golden_demonstrations(limit=3)
+            self._send_json({
+                "samples": [s.model_dump() for s in samples],
+                "golden_demos": [g.model_dump() for g in golden],
+            })
+            return
+
         # API: System Diagnostics and Subsystem Health Probes
         if path == "/api/diagnostics":
             ctx = {
@@ -518,6 +553,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 "knowledge_graph": get_knowledge_graph(),
                 "workflow": get_workflow(),
                 "workflow_threads": global_workflow_threads,
+                "learning_engine": get_learning_engine(),
             }
             diag = SystemDiagnostics(server_context=ctx)
             report = diag.probe_all()
@@ -1044,6 +1080,23 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 "checkpoint_id": state.checkpoint_id,
                 "current_node": state.current_node,
                 "reverted": True,
+            })
+            return
+
+        # API: Trigger Adaptive Self-Learning Cycle
+        if path == "/api/learning/cycle":
+            curriculum_size = int(payload.get("curriculum_size", 3))
+            replay_k = int(payload.get("replay_k", 3))
+            use_reflection = bool(payload.get("use_reflection", True))
+            metrics = get_learning_engine().run_learning_cycle(
+                curriculum_size=curriculum_size,
+                replay_k=replay_k,
+                use_reflection=use_reflection,
+            )
+            self._send_json({
+                "ok": True,
+                "metrics": metrics.model_dump(),
+                "status": get_learning_engine().get_status(),
             })
             return
 

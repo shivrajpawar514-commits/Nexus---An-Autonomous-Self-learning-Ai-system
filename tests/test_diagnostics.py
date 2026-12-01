@@ -34,7 +34,7 @@ class TestSystemDiagnosticsEngine:
         report = diag.probe_all()
 
         assert isinstance(report, DiagnosticsReport)
-        assert report.subsystems_probed == 8
+        assert report.subsystems_probed == 9
         names = [r.name for r in report.results]
         assert "memory_hierarchy" in names
         assert "virtual_filesystem" in names
@@ -44,6 +44,7 @@ class TestSystemDiagnosticsEngine:
         assert "swarm_blackboard" in names
         assert "knowledge_graph" in names
         assert "workflow_engine" in names
+        assert "learning_engine" in names
 
     def test_probe_all_fully_healthy_subsystems(self):
         """Mock all 7 operational subsystems returning healthy metrics."""
@@ -75,6 +76,10 @@ class TestSystemDiagnosticsEngine:
         mock_kg = MagicMock()
         mock_kg.count.return_value = 120
 
+        mock_le = MagicMock()
+        mock_le.cycle_history = [MagicMock()]
+        mock_le.replay_buffer.get_buffer_summary.return_value = {"buffer_size": 10}
+
         ctx = {
             "orchestrator": mock_orch,
             "workspace_manager": mock_wm,
@@ -84,14 +89,15 @@ class TestSystemDiagnosticsEngine:
             "blackboard": mock_bb,
             "knowledge_graph": mock_kg,
             "workflow": MagicMock(),
+            "learning_engine": mock_le,
         }
 
         diag = SystemDiagnostics(server_context=ctx)
         report = diag.probe_all()
 
         assert report.overall_status == "HEALTHY"
-        assert report.subsystems_probed == 8
-        assert report.healthy_count == 8
+        assert report.subsystems_probed == 9
+        assert report.healthy_count == 9
         for probe in report.results:
             assert probe.status == "HEALTHY"
             assert probe.latency_ms >= 0.0
