@@ -282,6 +282,9 @@
       <button onclick="switchTab('workflow')" id="tab-btn-workflow" class="tab-btn px-4 py-2.5 rounded-t-lg border-b-2 border-transparent text-slate-400 hover:text-slate-200 hover:bg-white/5 flex items-center gap-2 transition">
         <i class="fa-solid fa-diagram-project text-cyan-400"></i> Workflow DAG & HITL
       </button>
+      <button onclick="switchTab('learning')" id="tab-btn-learning" class="tab-btn px-4 py-2.5 rounded-t-lg border-b-2 border-transparent text-slate-400 hover:text-slate-200 hover:bg-white/5 flex items-center gap-2 transition">
+        <i class="fa-solid fa-graduation-cap text-amber-400"></i> Learning & Replay
+      </button>
     </div>
 
     <!-- TAB 1: LIVE CONSOLE -->
@@ -969,6 +972,107 @@ print(f"Calculated Mean: {mean_val}")</textarea>
         </div>
       </div>
     </div>
+
+    <!-- TAB 12: AUTONOMOUS LEARNING CURRICULUM & PRIORITIZED REPLAY -->
+    <div id="tab-content-learning" class="tab-panel hidden space-y-6">
+      <!-- Learning Overview & Trigger HUD -->
+      <div class="glass-card rounded-2xl p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 text-lg">
+              <i class="fa-solid fa-graduation-cap"></i>
+            </div>
+            <div>
+              <div class="text-sm font-mono font-bold text-white flex items-center gap-2">
+                Adaptive Curriculum & Prioritized Experience Replay
+                <span class="px-2 py-0.5 rounded text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/30">ZPD Frontier Engine</span>
+              </div>
+              <div class="text-xs font-mono text-slate-400 mt-0.5">Closes the autonomous learning loop by mining high-surprise traces and training weak reasoning domains.</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 font-mono text-xs">
+            <button onclick="loadLearning()" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 transition flex items-center gap-1.5">
+              <i class="fa-solid fa-arrows-rotate"></i> Refresh
+            </button>
+            <button onclick="triggerLearningCycle()" id="btn-run-learning-cycle" class="px-4 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 font-bold transition flex items-center gap-2">
+              <i class="fa-solid fa-bolt"></i> Run Adaptive Learning Cycle
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 font-mono text-xs">
+          <div class="p-3 bg-black/40 border border-white/10 rounded-xl">
+            <span class="text-slate-400 block text-[10px] uppercase">Completed Cycles</span>
+            <span id="learn-total-cycles" class="text-xl font-bold text-amber-400">0</span>
+          </div>
+          <div class="p-3 bg-black/40 border border-white/10 rounded-xl">
+            <span class="text-slate-400 block text-[10px] uppercase">Replay Buffer Size</span>
+            <span id="learn-buffer-size" class="text-xl font-bold text-cyan-400">0</span>
+          </div>
+          <div class="p-3 bg-black/40 border border-white/10 rounded-xl">
+            <span class="text-slate-400 block text-[10px] uppercase">Mean Surprise</span>
+            <span id="learn-avg-surprise" class="text-xl font-bold text-violet-400">0.00</span>
+          </div>
+          <div class="p-3 bg-black/40 border border-white/10 rounded-xl">
+            <span class="text-slate-400 block text-[10px] uppercase">Semantic Lessons</span>
+            <span id="learn-lessons-total" class="text-xl font-bold text-emerald-400">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Domain Competence Matrix & Frontier Tasks -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 font-mono text-xs">
+        <div class="glass-card rounded-2xl p-6 space-y-4">
+          <div class="border-b border-white/10 pb-3 flex items-center justify-between">
+            <span class="font-bold text-slate-200 flex items-center gap-2">
+              <i class="fa-solid fa-compass-drafting text-cyan-400"></i> Domain Competence & ZPD Priority
+            </span>
+            <span class="text-[10px] text-slate-500">Target sweet spot: ~65%</span>
+          </div>
+          <div id="learning-competence-list" class="space-y-3">
+            <div class="text-slate-500 text-center py-6">Loading domain competence profile...</div>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-6 space-y-4">
+          <div class="border-b border-white/10 pb-3 flex items-center justify-between">
+            <span class="font-bold text-slate-200 flex items-center gap-2">
+              <i class="fa-solid fa-bullseye text-amber-400"></i> Recommended Frontier Curriculum
+            </span>
+            <span class="text-[10px] text-slate-500">Click to dispatch in Live Console</span>
+          </div>
+          <div id="learning-curriculum-list" class="space-y-2.5 max-h-[360px] overflow-y-auto pr-1">
+            <div class="text-slate-500 text-center py-6">Generating curriculum recommendations...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Prioritized Experience Replay Samples & Cycle Log -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 font-mono text-xs">
+        <div class="lg:col-span-2 glass-card rounded-2xl p-6 space-y-4">
+          <div class="border-b border-white/10 pb-3 flex items-center justify-between">
+            <span class="font-bold text-slate-200 flex items-center gap-2">
+              <i class="fa-solid fa-layer-group text-violet-400"></i> Prioritized Experience Replay Buffer
+            </span>
+            <span class="text-[10px] text-slate-500">Ranked by TD-Surprise &amp; Recovery Value</span>
+          </div>
+          <div id="learning-replay-list" class="space-y-2.5 max-h-[380px] overflow-y-auto pr-1">
+            <div class="text-slate-500 text-center py-6">Scanning episodic replay buffer...</div>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-6 space-y-4">
+          <div class="border-b border-white/10 pb-3">
+            <span class="font-bold text-slate-200 flex items-center gap-2">
+              <i class="fa-solid fa-chart-area text-emerald-400"></i> Learning Cycle History
+            </span>
+          </div>
+          <div id="learning-cycles-list" class="space-y-2 max-h-[380px] overflow-y-auto pr-1">
+            <div class="text-slate-500 text-center py-6">No adaptive cycles executed yet. Click Run above!</div>
+          </div>
+        </div>
+      </div>
+    </div>
   </main>
 
   <!-- DIAGNOSTIC HUD FOOTER BAR -->
@@ -1233,6 +1337,7 @@ assert compute_cube(4) == 64</textarea>
       else if (tabId === 'security') loadSecurity();
       else if (tabId === 'diagnostics') loadDiagnostics();
       else if (tabId === 'workflow') loadWorkflow();
+      else if (tabId === 'learning') loadLearning();
     }
 
     function setPrompt(txt) {
@@ -2133,7 +2238,8 @@ assert compute_cube(4) == 64</textarea>
           'model_router': 'fa-route',
           'swarm_blackboard': 'fa-users-viewfinder',
           'knowledge_graph': 'fa-diagram-project',
-          'workflow_engine': 'fa-network-wired'
+          'workflow_engine': 'fa-network-wired',
+          'learning_engine': 'fa-graduation-cap'
         };
 
         grid.innerHTML = data.results.map(r => {
@@ -2355,6 +2461,159 @@ assert compute_cube(4) == 64</textarea>
         console.error('Failed to time-travel:', e);
         playSound('error');
       }
+    }
+
+    // --- SELF-LEARNING CURRICULUM & PRIORITIZED REPLAY ---
+    async function loadLearning() {
+      try {
+        const [statusRes, currRes, replayRes] = await Promise.all([
+          fetch('/api/learning/status'),
+          fetch('/api/learning/curriculum?count=4'),
+          fetch('/api/learning/replay?k=5')
+        ]);
+        const statusData = await statusRes.json();
+        const currData = await currRes.json();
+        const replayData = await replayRes.json();
+
+        document.getElementById('learn-total-cycles').innerText = statusData.total_cycles || 0;
+        document.getElementById('learn-buffer-size').innerText = (statusData.replay_buffer && statusData.replay_buffer.buffer_size) || 0;
+        document.getElementById('learn-avg-surprise').innerText = (statusData.replay_buffer && statusData.replay_buffer.avg_surprise !== undefined)
+          ? statusData.replay_buffer.avg_surprise.toFixed(2)
+          : '0.00';
+        document.getElementById('learn-lessons-total').innerText = statusData.semantic_lessons_count || 0;
+
+        // Render Domain Competence Bars
+        const compList = document.getElementById('learning-competence-list');
+        const domains = statusData.domain_competence ? Object.values(statusData.domain_competence) : [];
+        if (domains.length === 0) {
+          compList.innerHTML = '<div class="text-slate-500 text-center py-6">No domain competence data available.</div>';
+        } else {
+          compList.innerHTML = domains.map(d => {
+            const pct = Math.round((d.competence_score || 0) * 100);
+            const barColor = pct >= 75 ? 'bg-emerald-400' : (pct >= 50 ? 'bg-cyan-400' : 'bg-amber-400');
+            return `
+              <div class="p-3 rounded-xl bg-black/40 border border-white/10 space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-white uppercase">${d.domain}</span>
+                  <span class="text-[11px] text-slate-300">ZPD Priority: <span class="text-amber-400 font-bold">${(d.zpd_priority || 0).toFixed(2)}</span></span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                  <div class="h-full ${barColor} rounded-full" style="width: ${pct}%"></div>
+                </div>
+                <div class="flex justify-between text-[10px] text-slate-400">
+                  <span>Competence: <span class="text-white font-bold">${pct}%</span></span>
+                  <span>Attempts: ${d.attempts} (${d.successes} passed)</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // Render Frontier Curriculum Tasks
+        const currList = document.getElementById('learning-curriculum-list');
+        const tasks = currData.tasks || [];
+        if (tasks.length === 0) {
+          currList.innerHTML = '<div class="text-slate-500 text-center py-6">No curriculum tasks generated yet.</div>';
+        } else {
+          currList.innerHTML = tasks.map(t => {
+            const diffBadge = t.difficulty === 'FRONTIER' ? 'text-rose-400 border-rose-500/20 bg-rose-500/10' :
+                              t.difficulty === 'HARD' ? 'text-amber-400 border-amber-500/20 bg-amber-500/10' :
+                              'text-cyan-400 border-cyan-500/20 bg-cyan-500/10';
+            const encodedGoal = encodeURIComponent(t.goal);
+            return `
+              <div class="p-3 rounded-xl bg-black/40 border border-white/10 hover:border-amber-500/30 transition space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-amber-300 font-bold uppercase text-[10px]">${t.domain}</span>
+                  <span class="px-2 py-0.5 rounded text-[10px] border ${diffBadge} font-bold">${t.difficulty}</span>
+                </div>
+                <div class="text-white text-[11px] leading-snug">${t.goal}</div>
+                <div class="flex items-center justify-between pt-1">
+                  <span class="text-[10px] text-slate-500 truncate max-w-[70%]">${t.rationale}</span>
+                  <button onclick="launchCurriculumGoal(decodeURIComponent('${encodedGoal}'))" class="px-2 py-1 rounded bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/30 text-[10px] transition">
+                    Load Task
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // Render Replay Buffer Samples
+        const replayList = document.getElementById('learning-replay-list');
+        const samples = replayData.samples || [];
+        if (samples.length === 0) {
+          replayList.innerHTML = '<div class="text-slate-500 text-center py-6">Replay buffer empty. Execute tasks or run a cycle to populate traces!</div>';
+        } else {
+          replayList.innerHTML = samples.map(s => {
+            const catClass = s.category === 'golden_demo' ? 'text-emerald-400 border-emerald-500/20 bg-emerald-500/10' :
+                             s.category === 'near_miss' ? 'text-amber-400 border-amber-500/20 bg-amber-500/10' :
+                             s.category === 'failure_recovery' ? 'text-rose-400 border-rose-500/20 bg-rose-500/10' :
+                             'text-slate-300 border-white/10 bg-white/5';
+            return `
+              <div class="p-3 rounded-xl bg-black/40 border border-white/10 space-y-1">
+                <div class="flex items-center justify-between">
+                  <span class="px-2 py-0.5 rounded text-[10px] border ${catClass} font-bold uppercase">${s.category}</span>
+                  <span class="text-[10px] text-slate-400">Priority: <span class="text-violet-300 font-bold">${s.priority_score}</span> &bull; Surprise: ${s.surprise_factor}</span>
+                </div>
+                <div class="text-white text-[11px]">${s.goal}</div>
+                <div class="text-[10px] text-slate-400">${s.distilled_insight}</div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // Render Cycle History
+        const cyclesList = document.getElementById('learning-cycles-list');
+        const cycles = statusData.cycle_history || [];
+        if (cycles.length === 0) {
+          cyclesList.innerHTML = '<div class="text-slate-500 text-center py-6">No adaptive cycles executed yet. Click Run above!</div>';
+        } else {
+          cyclesList.innerHTML = cycles.slice().reverse().map(c => `
+            <div class="p-3 rounded-xl bg-black/40 border border-white/10 space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-white">Cycle #${c.cycle_index}</span>
+                <span class="text-emerald-400 font-bold">${c.success_rate}% Pass</span>
+              </div>
+              <div class="text-[10px] text-slate-400">Tasks: ${c.tasks_passed}/${c.tasks_attempted} &bull; Lessons: +${c.lessons_synthesized} &bull; Mined: ${c.replay_samples_mined}</div>
+              <div class="text-[10px] text-slate-500">Domains: ${(c.curriculum_domains || []).join(', ')}</div>
+            </div>
+          `).join('');
+        }
+      } catch (e) {
+        console.error('Failed to load self-learning dashboard data:', e);
+      }
+    }
+
+    async function triggerLearningCycle() {
+      const btn = document.getElementById('btn-run-learning-cycle');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Running Adaptive Cycle...';
+      }
+      playSound('click');
+      try {
+        await fetch('/api/learning/cycle', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ curriculum_size: 3, replay_k: 3, use_reflection: true })
+        });
+        playSound('success');
+        await loadLearning();
+        fetchStats();
+      } catch (e) {
+        console.error('Learning cycle failed:', e);
+        playSound('error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-bolt"></i> Run Adaptive Learning Cycle';
+        }
+      }
+    }
+
+    function launchCurriculumGoal(goalText) {
+      setPrompt(goalText);
+      switchTab('run');
     }
 
     function refreshAllData() {
