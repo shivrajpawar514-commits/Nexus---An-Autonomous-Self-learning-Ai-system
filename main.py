@@ -27,14 +27,23 @@ def main():
     # Command: learn
     learn_parser = subparsers.add_parser("learn", help="Run multi-iteration self-learning experiment")
     learn_parser.add_argument("--cycles", type=int, default=3, help="Number of learning cycles")
+    learn_parser.add_argument("--adaptive", action="store_true", help="Use Adaptive ZPD Curriculum and Prioritized Experience Replay engine")
 
     # Command: stats
     subparsers.add_parser("stats", help="Inspect episodic memory and system telemetry")
+
+    # Command: diagnostics
+    subparsers.add_parser("diagnostics", help="Run unified health probes across all agent subsystems")
 
     # Command: dashboard
     dash_parser = subparsers.add_parser("dashboard", help="Launch interactive mission control web dashboard")
     dash_parser.add_argument("--port", type=int, default=8080, help="Port to bind dashboard server (default: 8080)")
     dash_parser.add_argument("--host", type=str, default="127.0.0.1", help="Host interface (default: 127.0.0.1)")
+
+    # Command: serve-api
+    api_parser = subparsers.add_parser("serve-api", help="Launch the FastAPI ASGI service gateway")
+    api_parser.add_argument("--port", type=int, default=8000, help="Port to bind FastAPI server (default: 8000)")
+    api_parser.add_argument("--host", type=str, default="127.0.0.1", help="Host interface (default: 127.0.0.1)")
 
     args = parser.parse_args()
 
@@ -110,8 +119,21 @@ def main():
         evaluate_split(orchestrator, split=args.split)
 
     elif args.command == "learn":
-        from eval.run import run_learning_cycle
-        run_learning_cycle(num_iterations=args.cycles)
+        if getattr(args, "adaptive", False):
+            from learning.engine import SelfLearningEngine
+            llm = MockLLM()
+            orchestrator = Orchestrator(llm=llm)
+            engine = SelfLearningEngine(orchestrator=orchestrator)
+            print(f"\n--- Running Adaptive ZPD Self-Learning ({args.cycles} cycles) ---")
+            for _ in range(args.cycles):
+                m = engine.run_learning_cycle()
+                print(
+                    f"Cycle {m.cycle_index}: {m.tasks_passed}/{m.tasks_attempted} passed "
+                    f"({m.success_rate}%) | Lessons: +{m.lessons_synthesized} | Domains: {', '.join(m.curriculum_domains)}"
+                )
+        else:
+            from eval.run import run_learning_cycle
+            run_learning_cycle(num_iterations=args.cycles)
 
     elif args.command == "stats":
         llm = MockLLM()
@@ -121,9 +143,46 @@ def main():
         for k, v in stats.items():
             print(f"{k.replace('_', ' ').title():<20}: {v}")
 
+    elif args.command == "diagnostics":
+        from dashboard.server import (
+            get_orchestrator,
+            get_workspace_manager,
+            get_watchdog,
+            get_policy_engine,
+            get_model_router,
+            get_blackboard,
+            get_knowledge_graph,
+            get_workflow,
+            get_learning_engine,
+            global_workflow_threads,
+        )
+        from dashboard.diagnostics import SystemDiagnostics
+
+        ctx = {
+            "orchestrator": get_orchestrator(),
+            "workspace_manager": get_workspace_manager(),
+            "watchdog": get_watchdog(),
+            "policy_engine": get_policy_engine(),
+            "model_router": get_model_router(),
+            "blackboard": get_blackboard(),
+            "knowledge_graph": get_knowledge_graph(),
+            "workflow": get_workflow(),
+            "workflow_threads": global_workflow_threads,
+            "learning_engine": get_learning_engine(),
+        }
+        report = SystemDiagnostics(server_context=ctx).probe_all()
+        print(f"\n--- Nexus System Diagnostics ({report.overall_status}) ---")
+        print(f"Healthy Subsystems: {report.healthy_count}/{report.subsystems_probed}")
+        for probe in report.results:
+            print(f"  [{probe.status:<8}] {probe.name:<22} {probe.latency_ms:>6.2f} ms | {probe.details}")
+
     elif args.command == "dashboard":
         from dashboard.server import run_dashboard
         run_dashboard(host=args.host, port=args.port)
+
+    elif args.command == "serve-api":
+        from api import run_api
+        run_api(host=args.host, port=args.port)
 
 
 if __name__ == "__main__":
