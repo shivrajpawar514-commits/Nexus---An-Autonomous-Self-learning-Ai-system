@@ -1,19 +1,66 @@
 {
-  "openapi": "3.0.3",
+  "openapi": "3.1.0",
   "info": {
-    "title": "Nexus Autonomous Agent Mission Control API",
-    "version": "1.0.0",
-    "description": "REST and Server-Sent Events API for autonomous task execution, telemetry, and self-learning inspection."
+    "title": "Nexus Autonomous Agent Complete REST & ASGI API",
+    "description": "Unified OpenAPI specification covering FastAPI ASGI endpoints and Mission Control REST/SSE routes.",
+    "version": "1.1.0"
   },
   "paths": {
-    "/api/stats": {
+    "/health": {
       "get": {
-        "summary": "Retrieve system telemetry and run aggregates",
+        "summary": "Health Check",
+        "operationId": "health_check_health_get",
         "responses": {
           "200": {
-            "description": "Summary statistics",
+            "description": "Successful Response",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Health Check Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stats": {
+      "get": {
+        "summary": "Get Stats",
+        "operationId": "get_stats_api_stats_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Stats Api Stats Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/diagnostics": {
+      "get": {
+        "summary": "Get Diagnostics",
+        "operationId": "get_diagnostics_api_diagnostics_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Diagnostics Api Diagnostics Get"
+                }
+              }
             }
           }
         }
@@ -21,49 +68,648 @@
     },
     "/api/run": {
       "post": {
-        "summary": "Execute an autonomous goal synchronously",
+        "summary": "Run Task",
+        "operationId": "run_task_api_run_post",
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "goal": {
-                    "type": "string"
-                  },
-                  "use_memory": {
-                    "type": "boolean",
-                    "default": true
-                  },
-                  "use_reflection": {
-                    "type": "boolean",
-                    "default": true
-                  }
-                },
-                "required": [
-                  "goal"
-                ]
+                "$ref": "#/components/schemas/TaskRunRequest"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
-            "description": "Task execution report",
+            "description": "Successful Response",
             "content": {
-              "application/json": {}
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Run Task Api Run Post"
+                }
+              }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workflows/run": {
+      "post": {
+        "summary": "Run Workflow",
+        "operationId": "run_workflow_api_workflows_run_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowRunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Run Workflow Api Workflows Run Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workflows/resume": {
+      "post": {
+        "summary": "Resume Workflow",
+        "operationId": "resume_workflow_api_workflows_resume_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowResumeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Resume Workflow Api Workflows Resume Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workflows/checkpoints": {
+      "get": {
+        "summary": "List Workflow Checkpoints",
+        "operationId": "list_workflow_checkpoints_api_workflows_checkpoints_get",
+        "parameters": [
+          {
+            "name": "thread_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "default",
+              "title": "Thread Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response List Workflow Checkpoints Api Workflows Checkpoints Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workflows/time-travel": {
+      "post": {
+        "summary": "Time Travel Workflow",
+        "operationId": "time_travel_workflow_api_workflows_time_travel_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowTimeTravelRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Time Travel Workflow Api Workflows Time Travel Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/learning/status": {
+      "get": {
+        "summary": "Learning Status",
+        "operationId": "learning_status_api_learning_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Learning Status Api Learning Status Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/learning/curriculum": {
+      "get": {
+        "summary": "Learning Curriculum",
+        "operationId": "learning_curriculum_api_learning_curriculum_get",
+        "parameters": [
+          {
+            "name": "count",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 20,
+              "minimum": 1,
+              "default": 4,
+              "title": "Count"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Learning Curriculum Api Learning Curriculum Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/learning/replay": {
+      "get": {
+        "summary": "Learning Replay",
+        "operationId": "learning_replay_api_learning_replay_get",
+        "parameters": [
+          {
+            "name": "k",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 5,
+              "title": "K"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Learning Replay Api Learning Replay Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/learning/cycle": {
+      "post": {
+        "summary": "Run Adaptive Learning Cycle",
+        "operationId": "run_adaptive_learning_cycle_api_learning_cycle_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LearningCycleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Run Adaptive Learning Cycle Api Learning Cycle Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/routing/models": {
+      "get": {
+        "summary": "Get Routing Models",
+        "operationId": "get_routing_models_api_routing_models_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Routing Models Api Routing Models Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/routing/simulate": {
+      "post": {
+        "summary": "Simulate Routing",
+        "operationId": "simulate_routing_api_routing_simulate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoutingSimulateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Simulate Routing Api Routing Simulate Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/policies": {
+      "get": {
+        "summary": "List Policies",
+        "operationId": "list_policies_api_policies_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response List Policies Api Policies Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/policies/evaluate": {
+      "post": {
+        "summary": "Evaluate Policy",
+        "operationId": "evaluate_policy_api_policies_evaluate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PolicyEvaluateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Evaluate Policy Api Policies Evaluate Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/watchdog/status": {
+      "get": {
+        "summary": "Get Watchdog Status",
+        "operationId": "get_watchdog_status_api_watchdog_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Watchdog Status Api Watchdog Status Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/vfs/status": {
+      "get": {
+        "summary": "Get Vfs Status",
+        "operationId": "get_vfs_status_api_vfs_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Vfs Status Api Vfs Status Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/blackboard/post": {
+      "post": {
+        "summary": "Post Blackboard",
+        "operationId": "post_blackboard_api_blackboard_post_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlackboardPostRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Post Blackboard Api Blackboard Post Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/blackboard/messages": {
+      "get": {
+        "summary": "List Blackboard",
+        "operationId": "list_blackboard_api_blackboard_messages_get",
+        "parameters": [
+          {
+            "name": "topic",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Topic"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response List Blackboard Api Blackboard Messages Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/traces": {
+      "get": {
+        "summary": "Get Traces",
+        "operationId": "get_traces_api_traces_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Traces Api Traces Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/metrics": {
+      "get": {
+        "summary": "Prometheus-compatible telemetry metrics export",
+        "responses": {
+          "200": {
+            "description": "Plain-text Prometheus metrics"
           }
         }
       }
     },
     "/api/stream": {
       "get": {
-        "summary": "Real-time Server-Sent Events (SSE) telemetry connection",
+        "summary": "Real-time Server-Sent Events (SSE) telemetry stream",
         "responses": {
           "200": {
-            "description": "Event stream",
+            "description": "SSE event stream",
             "content": {
               "text/event-stream": {}
             }
@@ -73,25 +719,7 @@
     },
     "/api/stream_task": {
       "post": {
-        "summary": "Execute a task with streaming Thought-Action-Observation SSE events",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "goal": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "goal"
-                ]
-              }
-            }
-          }
-        },
+        "summary": "Execute a task with live streaming Thought-Action-Observation SSE events",
         "responses": {
           "200": {
             "description": "Streaming execution events",
@@ -112,22 +740,62 @@
         }
       }
     },
-    "/api/tools": {
+    "/api/clusters": {
       "get": {
-        "summary": "List registered tools in the agent sandbox",
+        "summary": "List clustered historical task failure patterns",
         "responses": {
           "200": {
-            "description": "List of available tools"
+            "description": "Failure cluster report"
+          }
+        }
+      }
+    },
+    "/api/lessons": {
+      "get": {
+        "summary": "List distilled semantic memory lessons",
+        "responses": {
+          "200": {
+            "description": "Semantic memory items"
+          }
+        }
+      }
+    },
+    "/api/lessons/search": {
+      "post": {
+        "summary": "Semantic similarity search over learned rules",
+        "responses": {
+          "200": {
+            "description": "Matched lessons"
           }
         }
       }
     },
     "/api/skills": {
       "get": {
-        "summary": "List synthesized and verified skills in library",
+        "summary": "List synthesized and verified skills in the library",
         "responses": {
           "200": {
             "description": "Skill library entries"
+          }
+        }
+      }
+    },
+    "/api/skills/add": {
+      "post": {
+        "summary": "Register and unit-test a new reusable Python skill",
+        "responses": {
+          "200": {
+            "description": "Verification and registration status"
+          }
+        }
+      }
+    },
+    "/api/tools": {
+      "get": {
+        "summary": "List registered tools in the agent sandbox",
+        "responses": {
+          "200": {
+            "description": "List of available tools"
           }
         }
       }
@@ -140,6 +808,420 @@
             "description": "Complete telemetry dataset"
           }
         }
+      }
+    },
+    "/api/eval": {
+      "post": {
+        "summary": "Execute benchmark evaluation on train, validation, or test splits",
+        "responses": {
+          "200": {
+            "description": "Benchmark split evaluation summary"
+          }
+        }
+      }
+    },
+    "/api/sandbox/run": {
+      "post": {
+        "summary": "Run isolated Python snippet inside AST-guarded sandbox",
+        "responses": {
+          "200": {
+            "description": "Sandbox stdout/stderr result"
+          }
+        }
+      }
+    },
+    "/api/consensus/status": {
+      "get": {
+        "summary": "Inspect active multi-agent consensus ballot and quorum state",
+        "responses": {
+          "200": {
+            "description": "Consensus status"
+          }
+        }
+      }
+    },
+    "/api/consensus/vote": {
+      "post": {
+        "summary": "Submit a consensus vote (APPROVE/REJECT) on active ballot",
+        "responses": {
+          "200": {
+            "description": "Updated consensus tally"
+          }
+        }
+      }
+    },
+    "/api/plugins": {
+      "get": {
+        "summary": "List registered plugins and active states",
+        "responses": {
+          "200": {
+            "description": "Plugin inventory"
+          }
+        }
+      }
+    },
+    "/api/plugins/toggle": {
+      "post": {
+        "summary": "Enable or disable a plugin by name",
+        "responses": {
+          "200": {
+            "description": "Updated plugin state"
+          }
+        }
+      }
+    },
+    "/api/plugins/reload": {
+      "post": {
+        "summary": "Reload registered plugin modules",
+        "responses": {
+          "200": {
+            "description": "Reload status"
+          }
+        }
+      }
+    },
+    "/api/knowledge-graph": {
+      "get": {
+        "summary": "Inspect extracted entity-relationship triples in the knowledge graph",
+        "responses": {
+          "200": {
+            "description": "Knowledge graph triples and stats"
+          }
+        }
+      }
+    },
+    "/api/watchdog/reset": {
+      "post": {
+        "summary": "Reset tripped sandbox watchdog circuit breakers",
+        "responses": {
+          "200": {
+            "description": "Breaker reset confirmation"
+          }
+        }
+      }
+    },
+    "/api/evolution/status": {
+      "get": {
+        "summary": "Inspect evolutionary prompt tournament status and active chromosomes",
+        "responses": {
+          "200": {
+            "description": "Evolutionary strategy telemetry"
+          }
+        }
+      }
+    },
+    "/api/evolution/mutate": {
+      "post": {
+        "summary": "Trigger genetic prompt mutation and tournament fitness promotion",
+        "responses": {
+          "200": {
+            "description": "Promoted chromosome and fitness metrics"
+          }
+        }
+      }
+    },
+    "/api/vfs/commit": {
+      "post": {
+        "summary": "Commit or roll back Copy-on-Write tenant virtual filesystem overlay",
+        "responses": {
+          "200": {
+            "description": "Affected overlay files count"
+          }
+        }
+      }
+    },
+    "/api/workflows/state": {
+      "get": {
+        "summary": "Inspect workflow DAG thread state and active nodes",
+        "responses": {
+          "200": {
+            "description": "Workflow thread states"
+          }
+        }
+      }
+    },
+    "/api/workflows/interrupts": {
+      "get": {
+        "summary": "List suspended workflow threads awaiting HITL operator review",
+        "responses": {
+          "200": {
+            "description": "Pending HITL interrupts"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BlackboardPostRequest": {
+        "properties": {
+          "sender": {
+            "type": "string",
+            "title": "Sender",
+            "default": "api-client"
+          },
+          "topic": {
+            "type": "string",
+            "title": "Topic"
+          },
+          "content": {
+            "title": "Content"
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "default": 1.0
+          }
+        },
+        "type": "object",
+        "required": [
+          "topic",
+          "content"
+        ],
+        "title": "BlackboardPostRequest"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "LearningCycleRequest": {
+        "properties": {
+          "curriculum_size": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Curriculum Size",
+            "default": 3
+          },
+          "replay_k": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Replay K",
+            "default": 3
+          },
+          "use_reflection": {
+            "type": "boolean",
+            "title": "Use Reflection",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "LearningCycleRequest"
+      },
+      "PolicyEvaluateRequest": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "resource": {
+            "type": "string",
+            "title": "Resource",
+            "default": "*"
+          },
+          "args": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Args"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "title": "PolicyEvaluateRequest"
+      },
+      "RoutingSimulateRequest": {
+        "properties": {
+          "goal": {
+            "type": "string",
+            "title": "Goal"
+          },
+          "max_budget_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Budget Usd"
+          }
+        },
+        "type": "object",
+        "required": [
+          "goal"
+        ],
+        "title": "RoutingSimulateRequest"
+      },
+      "TaskRunRequest": {
+        "properties": {
+          "goal": {
+            "type": "string",
+            "title": "Goal"
+          },
+          "expected_output": {
+            "anyOf": [
+              {},
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Output"
+          },
+          "use_memory": {
+            "type": "boolean",
+            "title": "Use Memory",
+            "default": true
+          },
+          "use_reflection": {
+            "type": "boolean",
+            "title": "Use Reflection",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "goal"
+        ],
+        "title": "TaskRunRequest"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "WorkflowResumeRequest": {
+        "properties": {
+          "thread_id": {
+            "type": "string",
+            "title": "Thread Id"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action",
+            "default": "APPROVE"
+          },
+          "state_patch": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "State Patch"
+          }
+        },
+        "type": "object",
+        "required": [
+          "thread_id"
+        ],
+        "title": "WorkflowResumeRequest"
+      },
+      "WorkflowRunRequest": {
+        "properties": {
+          "goal": {
+            "type": "string",
+            "title": "Goal"
+          },
+          "thread_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread Id"
+          },
+          "interrupt_before": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Interrupt Before"
+          },
+          "interrupt_after": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Interrupt After"
+          }
+        },
+        "type": "object",
+        "required": [
+          "goal"
+        ],
+        "title": "WorkflowRunRequest"
+      },
+      "WorkflowTimeTravelRequest": {
+        "properties": {
+          "thread_id": {
+            "type": "string",
+            "title": "Thread Id"
+          },
+          "checkpoint_id": {
+            "type": "string",
+            "title": "Checkpoint Id"
+          },
+          "state_patch": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "State Patch"
+          }
+        },
+        "type": "object",
+        "required": [
+          "thread_id",
+          "checkpoint_id"
+        ],
+        "title": "WorkflowTimeTravelRequest"
       }
     }
   }
