@@ -38,20 +38,23 @@ User Goal
 
 1. **Dual Orchestration Engines**:
    - **Linear Pipeline**: Classic Plan $\to$ Act $\to$ Observe $\to$ Verify $\to$ Reflect $\to$ Store coordinator.
-   - **LangGraph StateGraph**: Graph workflow with conditional edges (`should_replan`), cyclic recovery loops, and full state history tracking.
-2. **Provider-Agnostic LLM Interface**:
-   - Deterministic offline mock engine for zero-cost testing and benchmarking.
-   - Local Ollama interface (`http://localhost:11434`) with automatic offline mock fallback.
-   - Production OpenAI interface (`gpt-4o-mini`, `gpt-4o`).
-3. **Four-Layer Self-Learning Subsystem**:
-   - *Episodic Memory*: Persists plans, trajectory traces, tokens, and execution timings in SQLite or PostgreSQL with `pgvector`.
-   - *Semantic Memory*: In-context memory retrieval incorporating Cosine Similarity ($\alpha=0.50$), Recency Decay ($\beta=0.15$), Importance ($\gamma=0.15$), and Historical Usefulness ($\delta=0.20$).
-   - *Reflection Engine*: Formulates structured lessons with verifier-discounted confidence weights ($\text{TrustWeight} = \text{Confidence} \times \text{Trust}$).
-   - *Voyager Skill Library*: Synthesizes, unit-tests, and promotes verified Python functions into live tools.
-4. **Mission Control Web Dashboard**:
-   - Multi-threaded REST telemetry server (`python main.py dashboard`).
-   - Real-time interactive neural visualization canvas, ReAct sequential stepper, and Chart.js metrics.
-   - Interactive Sandbox Laboratory playground.
+   - **LangGraph StateGraph + HITL Checkpointer**: Stateful DAG workflows (`graph/workflow.py`, `graph/checkpoint.py`) with parallel branch fan-out, Human-in-the-Loop (HITL) pre/post interrupts, and snapshot time-travel rollback.
+2. **Provider-Agnostic LLM Interface & Semantic Routing**:
+   - Deterministic offline mock engine, local Ollama (`http://localhost:11434`), and production OpenAI interfaces.
+   - **Semantic Model Router** (`routing/`): Complexity classifier & budget-aware tier arbitration (`FAST`, `BALANCED`, `REASONING`, `OFFLINE`).
+3. **Closed-Loop Self-Learning & Strategy Evolution**:
+   - *Episodic Memory* (`memory/episodic.py`): Persists plans, trajectory traces, tokens, and execution timings in SQLite or PostgreSQL + `pgvector`.
+   - *Semantic Memory & Knowledge Graph* (`memory/semantic.py`, `memory/knowledge_graph.py`): 4-factor vector retrieval plus structured entity-relation triple extraction.
+   - *Prioritized Experience Replay & Adaptive ZPD Curriculum* (`learning/`): Surprise-based replay mining and frontier competence task generation.
+   - *Evolutionary Prompt Engine* (`evolution/`): Genetic mutation crossover & Pareto fitness tournament selection.
+   - *Voyager Skill Library* (`memory/skills.py`): Synthesizes, unit-tests, and promotes verified Python functions into live tools.
+4. **Multi-Agent Swarm, Zero-Trust Governance & Resilience**:
+   - *Swarm Blackboard & Consensus* (`agent/blackboard.py`, `agent/consensus.py`, `agent/debate.py`, `agent/delegator.py`).
+   - *Zero-Trust Safety & Sandboxing* (`safety/`, `sandbox/`): Declarative Policy Engine with RBAC, AST-safe Python sandbox, Copy-on-Write VFS tenant overlays, Watchdog circuit breakers, and deadlock detection.
+   - *Plugin Architecture & OpenTelemetry* (`plugins/`, `telemetry/`): Lifecycle hooks and span export.
+5. **Dual API & Mission Control Web Dashboard**:
+   - **Mission Control Web UI** (`python main.py dashboard`): 12-tab interactive operations console featuring Live Console, Sandbox Lab, Telemetry, Memory & Rules, Skill Synthesizer, Benchmark Suite, Swarm Blackboard, Model Router, VFS & Security, Diagnostics Probes, Workflow DAG & HITL, and Learning & Replay.
+   - **FastAPI ASGI Service** (`python main.py serve-api`): Typed OpenAPI 3.1 REST gateway (`api/app.py`, `docs/openapi.json`).
 
 ---
 
@@ -76,14 +79,24 @@ python main.py run "Calculate compound interest on $1000 at 5% for 3 years" --wo
 python main.py run "Analyze dataset statistics" --provider ollama
 ```
 
-### 3. Launch Mission Control Dashboard
+### 3. Launch Mission Control Dashboard & FastAPI Gateway
 ```bash
+# Multi-threaded Mission Control UI & Telemetry Server
 python main.py dashboard --port 8080
-# Open http://localhost:8080 in your browser
+
+# FastAPI ASGI Gateway (Swagger UI at /docs)
+python main.py serve-api --port 8000
 ```
 
-### 4. Run Benchmark Suite
+### 4. Adaptive Learning, Diagnostics & Benchmark Suite
 ```bash
+# Run closed-loop Adaptive ZPD & Prioritized Experience Replay cycles
+python main.py learn --adaptive --cycles 3
+
+# Run 9-subsystem unified health diagnostics probes
+python main.py diagnostics
+
+# Run held-out benchmark split
 python -m eval.run --split test
 ```
 
@@ -108,37 +121,26 @@ docker compose up
 ```
 nexus-autonomous-agent/
 ├── README.md                 # Project overview and documentation
-├── Makefile                  # Build, test, and run automation
+├── Makefile                  # Build, test, eval, diagnostics, and server targets
 ├── Dockerfile                # Multi-stage production container
 ├── docker-compose.yml        # Orchestration configuration
 ├── main.py                   # Unified CLI application entry point
-├── docs/                     # Design, safety, and research specifications
-├── agent/                    # Core reasoning, execution, and reflection
-│   ├── orchestrator.py       # Master lifecycle coordinator
-│   ├── planner.py            # Goal decomposition and replanning
-│   ├── executor.py           # ReAct Thought-Action-Observation loop
-│   ├── verifier.py           # 3-tier assertion hierarchy
-│   ├── reflector.py          # Post-mortem verbal RL engine
-│   └── llm.py                # LLM client abstractions (Mock, Ollama, OpenAI)
-├── graph/                    # LangGraph StateGraph workflow engine
-│   ├── state.py              # AgentState Pydantic schema
-│   └── workflow.py           # Cyclic workflow with conditional replanning
-├── memory/                   # Multi-tier memory architecture
-│   ├── episodic.py           # Trajectory run persistence
-│   ├── semantic.py           # 4-factor vector retrieval
-│   ├── skills.py             # Self-testing Voyager skill library
-│   └── db.py                 # SQLite & PostgreSQL + pgvector adapter
-├── tools/                    # Sandboxed tool layer
-│   ├── base.py               # @tool decorator and registry
-│   ├── calculator.py         # AST-safe arithmetic engine
-│   ├── python_sandbox.py     # Isolated execution sandbox
-│   ├── files.py              # Jail-guarded file reader/writer
-│   └── web.py                # Injection-filtered search
-├── dashboard/                # Live Mission Control Web Dashboard
-│   ├── server.py             # Multithreaded REST server
-│   └── static/               # Interactive UI and legal documentation
-├── eval/                     # Empirical benchmark harness
-└── tests/                    # 46 unit, integration, and security tests
+├── docs/                     # Architecture ADRs, runbooks, guides, OpenAPI spec
+├── api/                      # FastAPI ASGI gateway & typed Pydantic schemas
+├── agent/                    # Orchestrator, planner, executor, verifier, reflector, swarm
+├── graph/                    # StateGraph workflow DAG, checkpointer, HITL, time-travel
+├── learning/                 # Adaptive ZPD curriculum, prioritized replay, loop controller
+├── evolution/                # Prompt chromosome mutator, strategy manager, tournament
+├── memory/                   # Episodic, semantic, skill library & knowledge graph
+├── routing/                  # Complexity classifier, tier arbiter & semantic model router
+├── safety/                   # Guardrails, RBAC & declarative policy engine
+├── sandbox/                  # CoW virtual filesystem overlays, tenant isolation & watchdog
+├── plugins/                  # Extensible plugin lifecycle hooks & built-in audit/cost plugins
+├── telemetry/                # OpenTelemetry-compatible tracer, context & exporter
+├── tools/                    # Sandboxed tool layer (calculator, python, files, web)
+├── dashboard/                # Mission Control REST server, diagnostics & 12-tab UI
+├── eval/                     # Empirical train/val/test benchmark harness
+└── tests/                    # 133 unit, integration, API, CLI, and security tests
 ```
 
 ---
